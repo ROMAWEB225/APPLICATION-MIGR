@@ -1,0 +1,627 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MIGRATEUR V2 - Scan toutes les bases</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        font-family: "Segoe UI", sans-serif;
+      }
+      body {
+        background: #0b1120;
+        color: #e2e8f0;
+        padding: 20px;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+      }
+      .container {
+        background: #1e293b;
+        border-radius: 24px;
+        padding: 30px;
+        max-width: 800px;
+        width: 100%;
+        border: 1px solid #eab308;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+      }
+      h1 {
+        color: #eab308;
+        font-size: 1.6rem;
+        margin-bottom: 10px;
+        text-align: center;
+      }
+      p {
+        color: #94a3b8;
+        margin-bottom: 20px;
+        text-align: center;
+        font-size: 0.95rem;
+      }
+      .btn {
+        display: inline-block;
+        padding: 14px 28px;
+        border: none;
+        border-radius: 50px;
+        font-weight: 700;
+        font-size: 1rem;
+        cursor: pointer;
+        transition: 0.2s;
+        margin: 5px 0;
+        width: 100%;
+      }
+      .btn-primary {
+        background: #eab308;
+        color: #0b1120;
+        box-shadow: 0 4px 15px rgba(234, 179, 8, 0.3);
+      }
+      .btn-primary:hover {
+        transform: scale(1.02);
+        filter: brightness(1.1);
+      }
+      .btn-success {
+        background: #22c55e;
+        color: white;
+      }
+      .btn-success:hover {
+        transform: scale(1.02);
+        filter: brightness(1.1);
+      }
+      .btn-secondary {
+        background: #475569;
+        color: white;
+      }
+      .btn-secondary:hover {
+        transform: scale(1.02);
+        filter: brightness(1.1);
+      }
+      .card {
+        background: #0b1120;
+        border-radius: 16px;
+        padding: 16px;
+        margin-top: 15px;
+        border: 1px solid #334155;
+      }
+      .status {
+        padding: 12px;
+        border-radius: 12px;
+        margin-top: 15px;
+        font-weight: bold;
+        text-align: center;
+      }
+      .status.success {
+        background: #22c55e33;
+        color: #22c55e;
+        border: 1px solid #22c55e;
+      }
+      .status.error {
+        background: #ef444433;
+        color: #ef4444;
+        border: 1px solid #ef4444;
+      }
+      .status.info {
+        background: #eab30833;
+        color: #eab308;
+        border: 1px solid #eab308;
+      }
+      .flex {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .label {
+        font-size: 0.8rem;
+        color: #94a3b8;
+        margin-bottom: 4px;
+        display: block;
+      }
+      input[type="file"] {
+        width: 100%;
+        padding: 12px;
+        border-radius: 12px;
+        border: 1px solid #334155;
+        background: #0b1120;
+        color: white;
+        font-size: 0.9rem;
+        margin: 10px 0;
+      }
+      .count {
+        font-size: 1.2rem;
+        font-weight: bold;
+        color: #eab308;
+      }
+      hr {
+        border-color: #334155;
+        margin: 15px 0;
+      }
+      .db-list {
+        background: #0b1120;
+        padding: 12px;
+        border-radius: 8px;
+        margin: 10px 0;
+      }
+      .db-item {
+        display: flex;
+        justify-content: space-between;
+        padding: 8px 12px;
+        border-bottom: 1px solid #334155;
+        font-size: 0.9rem;
+      }
+      .db-item .name {
+        color: #eab308;
+      }
+      .db-item .count {
+        color: #22c55e;
+      }
+      .db-item .status-badge {
+        font-size: 0.7rem;
+        padding: 2px 10px;
+        border-radius: 30px;
+        background: #334155;
+      }
+      .db-item .status-badge.ok {
+        background: #22c55e33;
+        color: #22c55e;
+      }
+      .db-item .status-badge.empty {
+        background: #f59e0b33;
+        color: #f59e0b;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h1>🔄 MIGRATEUR V2</h1>
+      <p>
+        Cet outil scanne <strong>toutes</strong> vos bases de données (V4, V5,
+        V5.1, V5.2, V6) et extrait les mouvements de celle qui en contient.
+      </p>
+
+      <div class="card">
+        <h3 style="color: #eab308; margin-bottom: 10px">
+          📊 ÉTAPE 1 : Scanner les bases
+        </h3>
+        <button id="scanBtn" class="btn btn-primary">
+          <i class="fas fa-search"></i> Scanner toutes les bases
+        </button>
+        <div id="scanResult" class="status info" style="margin-top: 10px">
+          ⏳ Cliquez sur "Scanner" pour voir les bases disponibles.
+        </div>
+        <div id="dbListContainer" style="display: none"></div>
+      </div>
+
+      <hr />
+
+      <div class="card" id="exportCard" style="display: none">
+        <h3 style="color: #eab308; margin-bottom: 10px">
+          📤 ÉTAPE 2 : Exporter depuis la base choisie
+        </h3>
+        <p style="font-size: 0.8rem; text-align: left; color: #94a3b8">
+          Sélectionnez une base dans la liste ci-dessus, puis cliquez sur
+          "Exporter".
+        </p>
+        <button id="exportSelectedBtn" class="btn btn-success">
+          <i class="fas fa-download"></i> Exporter les mouvements vers CSV
+        </button>
+        <div id="exportStatus" class="status info" style="margin-top: 10px">
+          ⏳ Aucune base sélectionnée.
+        </div>
+      </div>
+
+      <hr />
+
+      <div class="card">
+        <h3 style="color: #eab308; margin-bottom: 10px">
+          📥 ÉTAPE 3 : Importer dans V6
+        </h3>
+        <p style="font-size: 0.8rem; text-align: left; color: #94a3b8">
+          Sélectionnez le fichier CSV exporté, puis cliquez sur "Importer".
+        </p>
+        <input type="file" id="csvFileInput" accept=".csv" />
+        <button id="importBtn" class="btn btn-primary">
+          <i class="fas fa-upload"></i> Importer les mouvements dans V6
+        </button>
+        <div id="importStatus" class="status info" style="margin-top: 10px">
+          ⏳ En attente du fichier...
+        </div>
+      </div>
+
+      <hr />
+
+      <div class="card" style="background: #1e293b">
+        <h3 style="color: #94a3b8; font-size: 0.9rem">📋 LOG</h3>
+        <div
+          id="logArea"
+          style="
+            max-height: 200px;
+            overflow-y: auto;
+            font-size: 0.8rem;
+            color: #94a3b8;
+            background: #0b1120;
+            padding: 10px;
+            border-radius: 8px;
+            font-family: monospace;
+            white-space: pre-wrap;
+          "
+        >
+          <div>⏳ Prêt...</div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ===================================================================
+      // LOG
+      // ===================================================================
+      const logArea = document.getElementById("logArea");
+      function log(message, isError = false) {
+        const div = document.createElement("div");
+        div.textContent = message;
+        if (isError) div.style.color = "#ef4444";
+        else div.style.color = "#94a3b8";
+        logArea.appendChild(div);
+        logArea.scrollTop = logArea.scrollHeight;
+      }
+
+      // ===================================================================
+      // ÉTAPE 1 : SCANNER TOUTES LES BASES
+      // ===================================================================
+      let availableBases = [];
+      let selectedDbName = null;
+
+      document
+        .getElementById("scanBtn")
+        .addEventListener("click", async function () {
+          const statusDiv = document.getElementById("scanResult");
+          const listContainer = document.getElementById("dbListContainer");
+          try {
+            statusDiv.className = "status info";
+            statusDiv.textContent = "⏳ Récupération de la liste des bases...";
+            log("🔍 Scan des bases de données IndexedDB...");
+
+            // Liste des noms de bases à tester
+            const dbNames = [
+              "UnitedMotorsV4",
+              "UnitedMotorsV5",
+              "UnitedMotorsV5_1",
+              "UnitedMotorsV5_2",
+              "UnitedMotorsV6",
+            ];
+
+            const results = [];
+            for (let dbName of dbNames) {
+              try {
+                const request = indexedDB.open(dbName);
+                const db = await new Promise((resolve, reject) => {
+                  request.onsuccess = (e) => resolve(e.target.result);
+                  request.onerror = (e) => reject(e.target.error);
+                });
+
+                const hasMovements = db.objectStoreNames.contains("movements");
+                let count = 0;
+                if (hasMovements) {
+                  const tx = db.transaction("movements", "readonly");
+                  const store = tx.objectStore("movements");
+                  const all = await new Promise((resolve) => {
+                    const req = store.getAll();
+                    req.onsuccess = () => resolve(req.result);
+                    req.onerror = () => resolve([]);
+                  });
+                  count = all.length;
+                }
+                db.close();
+                results.push({ name: dbName, hasMovements, count });
+              } catch (e) {
+                results.push({
+                  name: dbName,
+                  hasMovements: false,
+                  count: 0,
+                  error: true,
+                });
+              }
+            }
+
+            availableBases = results.filter(
+              (r) => r.hasMovements && r.count > 0,
+            );
+
+            if (availableBases.length === 0) {
+              statusDiv.className = "status error";
+              statusDiv.textContent =
+                "❌ Aucune base contenant des mouvements n'a été trouvée. Votre historique est malheureusement perdu.";
+              log("❌ Aucune base avec mouvements trouvée.", true);
+              listContainer.style.display = "none";
+              document.getElementById("exportCard").style.display = "none";
+              return;
+            }
+
+            // Afficher la liste des bases
+            listContainer.style.display = "block";
+            listContainer.innerHTML = `
+                    <div class="db-list">
+                        ${availableBases
+                          .map(
+                            (b, idx) => `
+                            <div class="db-item" onclick="selectDb('${b.name}')" style="cursor:pointer;">
+                                <span class="name">${b.name}</span>
+                                <span class="count">${b.count} mouvements</span>
+                                <span class="status-badge ok">✅ Disponible</span>
+                            </div>
+                        `,
+                          )
+                          .join("")}
+                    </div>
+                    <p style="font-size:0.8rem; color:#94a3b8; margin-top:5px;">Cliquez sur une base pour la sélectionner, puis exportez.</p>
+                `;
+
+            // Sélectionner la première par défaut
+            if (availableBases.length > 0) {
+              selectedDbName = availableBases[0].name;
+              document.getElementById("exportCard").style.display = "block";
+              document.getElementById("exportStatus").className = "status info";
+              document.getElementById("exportStatus").textContent =
+                `✅ Base sélectionnée : ${selectedDbName} (${availableBases[0].count} mouvements)`;
+              log(
+                `✅ Base sélectionnée : ${selectedDbName} (${availableBases[0].count} mouvements)`,
+              );
+            }
+
+            statusDiv.className = "status success";
+            statusDiv.textContent = `✅ ${availableBases.length} base(s) avec mouvements trouvée(s).`;
+          } catch (error) {
+            console.error(error);
+            statusDiv.className = "status error";
+            statusDiv.textContent = `❌ Erreur : ${error.message}`;
+            log(`❌ Erreur : ${error.message}`, true);
+          }
+        });
+
+      // Fonction pour sélectionner une base en cliquant
+      window.selectDb = function (dbName) {
+        selectedDbName = dbName;
+        const base = availableBases.find((b) => b.name === dbName);
+        if (base) {
+          document.getElementById("exportStatus").className = "status info";
+          document.getElementById("exportStatus").textContent =
+            `✅ Base sélectionnée : ${dbName} (${base.count} mouvements)`;
+          log(`📌 Sélection : ${dbName} (${base.count} mouvements)`);
+        }
+      };
+
+      // ===================================================================
+      // ÉTAPE 2 : EXPORTER DEPUIS LA BASE SÉLECTIONNÉE
+      // ===================================================================
+      document
+        .getElementById("exportSelectedBtn")
+        .addEventListener("click", async function () {
+          const statusDiv = document.getElementById("exportStatus");
+          if (!selectedDbName) {
+            statusDiv.className = "status error";
+            statusDiv.textContent =
+              "⚠️ Veuillez d'abord sélectionner une base dans la liste.";
+            log("⚠️ Aucune base sélectionnée pour l'export.", true);
+            return;
+          }
+
+          try {
+            statusDiv.className = "status info";
+            statusDiv.textContent = `⏳ Connexion à ${selectedDbName}...`;
+            log(`🔌 Connexion à ${selectedDbName}...`);
+
+            const request = indexedDB.open(selectedDbName);
+            const db = await new Promise((resolve, reject) => {
+              request.onsuccess = (e) => resolve(e.target.result);
+              request.onerror = (e) => reject(e.target.error);
+            });
+
+            if (!db.objectStoreNames.contains("movements")) {
+              throw new Error(
+                `La base ${selectedDbName} n'a pas de table "movements".`,
+              );
+            }
+
+            const tx = db.transaction("movements", "readonly");
+            const store = tx.objectStore("movements");
+            const allMovements = await new Promise((resolve, reject) => {
+              const req = store.getAll();
+              req.onsuccess = () => resolve(req.result);
+              req.onerror = () => reject(req.error);
+            });
+
+            if (!allMovements || allMovements.length === 0) {
+              statusDiv.className = "status error";
+              statusDiv.textContent = `⚠️ Aucun mouvement dans ${selectedDbName}.`;
+              log(`⚠️ Aucun mouvement dans ${selectedDbName}.`, true);
+              db.close();
+              return;
+            }
+
+            log(
+              `✅ ${allMovements.length} mouvements trouvés dans ${selectedDbName}`,
+            );
+
+            // Générer CSV
+            const headers = [
+              "id",
+              "ref",
+              "type",
+              "qty",
+              "plate",
+              "reason",
+              "date",
+              "note",
+            ];
+            const rows = allMovements.map((m) => [
+              m.id || "",
+              m.ref || "",
+              m.type || "",
+              m.qty || 0,
+              m.plate || "",
+              m.reason || "",
+              m.date || "",
+              m.note || "",
+            ]);
+            const csvContent = [
+              headers.join(","),
+              ...rows.map((row) => row.join(",")),
+            ].join("\n");
+
+            const blob = new Blob(["\uFEFF" + csvContent], {
+              type: "text/csv;charset=utf-8;",
+            });
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(blob);
+            link.download = `mouvements_${selectedDbName}_${new Date().toISOString().slice(0, 10)}.csv`;
+            link.click();
+            URL.revokeObjectURL(link.href);
+
+            db.close();
+
+            statusDiv.className = "status success";
+            statusDiv.textContent = `✅ ${allMovements.length} mouvements exportés depuis ${selectedDbName} !`;
+            log(`📥 CSV téléchargé (${allMovements.length} lignes)`);
+          } catch (error) {
+            console.error(error);
+            statusDiv.className = "status error";
+            statusDiv.textContent = `❌ Erreur : ${error.message}`;
+            log(`❌ Erreur : ${error.message}`, true);
+          }
+        });
+
+      // ===================================================================
+      // ÉTAPE 3 : IMPORTER DANS V6 (identique à avant)
+      // ===================================================================
+      document
+        .getElementById("importBtn")
+        .addEventListener("click", async function () {
+          const statusDiv = document.getElementById("importStatus");
+          const fileInput = document.getElementById("csvFileInput");
+
+          if (!fileInput.files || fileInput.files.length === 0) {
+            statusDiv.className = "status error";
+            statusDiv.textContent = "⚠️ Veuillez sélectionner un fichier CSV.";
+            log("⚠️ Aucun fichier sélectionné.", true);
+            return;
+          }
+
+          const file = fileInput.files[0];
+          try {
+            statusDiv.className = "status info";
+            statusDiv.textContent = "⏳ Lecture du CSV...";
+            log("📄 Lecture du fichier CSV...");
+
+            const text = await file.text();
+            const lines = text
+              .split(/\r?\n/)
+              .filter((line) => line.trim() !== "");
+            if (lines.length < 2) {
+              throw new Error("Le fichier CSV est vide ou mal formé.");
+            }
+
+            const headers = lines[0].split(",").map((h) => h.trim());
+            const data = [];
+            for (let i = 1; i < lines.length; i++) {
+              const values = lines[i].split(",").map((v) => v.trim());
+              const obj = {};
+              headers.forEach((h, idx) => {
+                obj[h] = values[idx] || "";
+              });
+              obj.id = parseInt(obj.id) || undefined;
+              obj.qty = parseInt(obj.qty) || 0;
+              data.push(obj);
+            }
+
+            log(`✅ ${data.length} mouvements lus dans le CSV`);
+
+            statusDiv.textContent = "⏳ Connexion à la base V6...";
+            log("🔌 Connexion à UnitedMotorsV6...");
+
+            const request = indexedDB.open("UnitedMotorsV6", 7);
+            const db = await new Promise((resolve, reject) => {
+              request.onsuccess = (e) => resolve(e.target.result);
+              request.onerror = (e) => reject(e.target.error);
+            });
+
+            if (!db.objectStoreNames.contains("movements")) {
+              throw new Error('La base V6 n\'a pas de table "movements".');
+            }
+
+            const tx = db.transaction("movements", "readwrite");
+            const store = tx.objectStore("movements");
+
+            // Récupérer les existants pour éviter les doublons
+            const existing = await new Promise((resolve) => {
+              const req = store.getAll();
+              req.onsuccess = () => resolve(req.result);
+              req.onerror = () => resolve([]);
+            });
+
+            const existingSet = new Set(
+              existing.map((m) => `${m.date}_${m.ref}_${m.type}_${m.qty}`),
+            );
+
+            let imported = 0,
+              skipped = 0;
+
+            for (let row of data) {
+              if (!row.date || row.date === "")
+                row.date = new Date().toISOString();
+              const key = `${row.date}_${row.ref}_${row.type}_${row.qty}`;
+              if (existingSet.has(key)) {
+                skipped++;
+                continue;
+              }
+              const movement = {
+                ref: row.ref || "",
+                type: row.type || "",
+                qty: parseInt(row.qty) || 0,
+                plate: row.plate || null,
+                reason: row.reason || null,
+                date: row.date || new Date().toISOString(),
+                note: row.note || "",
+              };
+              await new Promise((resolve, reject) => {
+                const req = store.add(movement);
+                req.onsuccess = () => resolve();
+                req.onerror = () => reject(req.error);
+              });
+              imported++;
+            }
+
+            db.close();
+
+            statusDiv.className = "status success";
+            statusDiv.textContent = `✅ ${imported} nouveaux mouvements importés dans V6 ! (${skipped} doublons ignorés)`;
+            log(
+              `✅ ${imported} mouvements ajoutés à V6 (${skipped} doublons ignorés)`,
+            );
+
+            fileInput.value = "";
+          } catch (error) {
+            console.error(error);
+            statusDiv.className = "status error";
+            statusDiv.textContent = `❌ Erreur : ${error.message}`;
+            log(`❌ Erreur : ${error.message}`, true);
+          }
+        });
+
+      // ===================================================================
+      // INIT
+      // ===================================================================
+      log("🚀 Outil migrateur V2 chargé.");
+      log(
+        '💡 Étape 1 : Cliquez sur "Scanner toutes les bases" pour voir vos bases disponibles.',
+      );
+      log(
+        "💡 Étape 2 : Sélectionnez une base (cliquez sur son nom) puis exportez.",
+      );
+      log(
+        "💡 Étape 3 : Ouvrez votre V6, puis revenez ici pour importer le CSV.",
+      );
+    </script>
+  </body>
+</html>
